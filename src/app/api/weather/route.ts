@@ -25,11 +25,18 @@ export async function GET(req: NextRequest) {
     let currentUrl: string
     let forecastUrl: string
 
-    const validCoord = (v: string, max: number) => /^-?\d{1,3}(\.\d{1,8})?$/.test(v) && Math.abs(Number(v)) <= max
+    // Browsers report location with ~15 decimals; accept any finite number in range and round to
+    // 4 decimals (~11 m), which is more than weather needs and keeps the 10-minute cache effective.
+    const coord = (v: string, max: number) => {
+      if (!/^-?\d{1,3}(\.\d+)?$/.test(v)) return null
+      const n = Number(v)
+      return Number.isFinite(n) && Math.abs(n) <= max ? n.toFixed(4) : null
+    }
     if (lat && lng) {
-      if (!validCoord(lat, 90) || !validCoord(lng, 180)) return NextResponse.json({ error: 'Invalid coordinates' }, { status: 400 })
-      currentUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lng}&units=metric&appid=${apiKey}`
-      forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lng}&units=metric&appid=${apiKey}`
+      const la = coord(lat, 90), lo = coord(lng, 180)
+      if (la === null || lo === null) return NextResponse.json({ error: 'Invalid coordinates' }, { status: 400 })
+      currentUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${la}&lon=${lo}&units=metric&appid=${apiKey}`
+      forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${la}&lon=${lo}&units=metric&appid=${apiKey}`
     } else if (q) {
       const query = encodeURIComponent(q.slice(0, 100))
       currentUrl = `https://api.openweathermap.org/data/2.5/weather?q=${query}&units=metric&appid=${apiKey}`
