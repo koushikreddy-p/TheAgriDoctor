@@ -109,8 +109,8 @@ export default function AlertSettingsPage() {
       </Link>
 
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">Alert Settings</h1>
-        <p className="text-slate-500 mt-1 text-sm">
+        <h1 className="text-[1.75rem] md:text-3xl font-semibold text-slate-900 leading-tight">Alert limits</h1>
+        <p className="text-slate-600 mt-1.5">
           Configure the thresholds used to trigger field-monitoring alerts and notifications. Leave a field blank to use the default value.
         </p>
       </div>

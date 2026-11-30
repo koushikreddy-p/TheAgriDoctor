@@ -9,7 +9,7 @@ type Notification = {
   id: string
   type: string
   title: string
-  body: string | null
+  message: string | null
   metadata: Record<string, unknown> | null
   read_at: string | null
   created_at: string
@@ -106,14 +106,14 @@ export function NotificationsBell() {
       >
         <Bell className="w-5 h-5 text-slate-600" />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 bg-rose-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1 border-2 border-white">
+          <span className="absolute -top-0.5 -right-0.5 bg-red-600 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1 border-2 border-slate-50">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
       </Button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-[360px] max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white shadow-lg z-50 overflow-hidden">
+        <div className="fixed inset-x-3 top-[3.75rem] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-[360px] rounded-xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
             <div>
               <div className="text-sm font-semibold text-slate-800">Notifications</div>
@@ -153,7 +153,7 @@ export function NotificationsBell() {
                     <span className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${levelDot(n.type)}`} />
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-semibold text-slate-800 truncate">{n.title}</div>
-                      {n.body && <div className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">{n.body}</div>}
+                      {n.message && <div className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">{n.message}</div>}
                       <div className="text-[10px] text-slate-400 mt-1">{timeAgo(n.created_at)} ago</div>
                     </div>
                   </div>

@@ -1,4 +1,5 @@
 import { requireUser } from '@/lib/auth'
+import { resolveImageUrls } from '@/lib/storage'
 import { notFound } from 'next/navigation'
 import type { Diagnosis, DiagnosisReport } from '@/types/diagnose'
 import {
@@ -11,10 +12,13 @@ import {
   Shield,
   TrendingDown,
   ChevronRight,
+  Cpu,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import Link from 'next/link'
+import { AiNotice } from '@/components/ai-notice'
+import { modelName } from '@/lib/ai-models'
+import { formatDate } from '@/lib/format'
 
 const SEVERITY_CONFIG = {
   low: { label: 'Low', classes: 'bg-emerald-100 text-emerald-800 border-emerald-200', icon: CheckCircle2 },
@@ -63,7 +67,8 @@ function Section({
   )
 }
 
-export default async function DiagnoseResultPage({ params }: { params: { id: string } }) {
+export default async function DiagnoseResultPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise
   const { user, supabase } = await requireUser()
 
   const { data, error } = await supabase
@@ -76,6 +81,7 @@ export default async function DiagnoseResultPage({ params }: { params: { id: str
   if (error || !data) notFound()
 
   const diagnosis = data as Diagnosis
+  diagnosis.image_urls = await resolveImageUrls(supabase, diagnosis.image_urls)
   const report = diagnosis.full_report_json as DiagnosisReport
   const severity = diagnosis.severity ?? 'low'
   const severityConf = SEVERITY_CONFIG[severity] ?? SEVERITY_CONFIG.low
@@ -91,7 +97,7 @@ export default async function DiagnoseResultPage({ params }: { params: { id: str
       </nav>
 
       {/* Hero Card */}
-      <Card className={`border-2 ${diagnosis.severity === 'critical' ? 'border-red-200' : diagnosis.severity === 'high' ? 'border-orange-200' : 'border-slate-200'}`}>
+      <Card className={`border ${diagnosis.severity === 'critical' ? 'border-red-200' : diagnosis.severity === 'high' ? 'border-orange-200' : 'border-slate-200'}`}>
         <CardContent className="p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1">
@@ -102,7 +108,7 @@ export default async function DiagnoseResultPage({ params }: { params: { id: str
                 </span>
                 <span className="text-xs text-slate-400 uppercase tracking-wide">{diagnosis.crop_type}</span>
               </div>
-              <h1 className="text-2xl font-bold text-slate-800">
+              <h1 className="text-[1.75rem] md:text-3xl font-semibold text-slate-900 leading-tight">
                 {report?.disease_name ?? diagnosis.disease_name ?? 'Unknown Condition'}
               </h1>
               {report?.affected_part && (
@@ -112,14 +118,13 @@ export default async function DiagnoseResultPage({ params }: { params: { id: str
                 <ConfidenceBar value={diagnosis.confidence_pct} />
               )}
             </div>
-            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0 ${diagnosis.severity === 'critical' || diagnosis.severity === 'high' ? 'bg-red-50' : 'bg-emerald-50'}`}>
-              {report?.is_diseased
-                ? <AlertTriangle className={`w-8 h-8 ${diagnosis.severity === 'critical' || diagnosis.severity === 'high' ? 'text-red-500' : 'text-amber-500'}`} />
-                : <CheckCircle2 className="w-8 h-8 text-emerald-500" />
-              }
-            </div>
           </div>
 
+          {diagnosis.ai_model && (
+            <p className="mt-4 text-xs text-slate-400 flex items-center gap-1.5">
+              <Cpu className="w-3.5 h-3.5" /> AI analysis by <span className="font-medium text-slate-500">{modelName(diagnosis.ai_model)}</span>
+            </p>
+          )}
           {/* Quick stats */}
           {report && (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-5 pt-5 border-t border-slate-100">
@@ -133,7 +138,7 @@ export default async function DiagnoseResultPage({ params }: { params: { id: str
               </div>
               <div>
                 <p className="text-xs text-slate-400">Detected</p>
-                <p className="text-sm font-semibold text-slate-700 mt-0.5">{new Date(diagnosis.created_at).toLocaleDateString()}</p>
+                <p className="text-sm font-semibold text-slate-700 mt-0.5">{formatDate(diagnosis.created_at)}</p>
               </div>
             </div>
           )}
@@ -262,17 +267,15 @@ export default async function DiagnoseResultPage({ params }: { params: { id: str
         </Card>
       )}
 
+      <AiNotice />
+
       {/* Actions */}
       <div className="flex gap-3 pb-6">
-        <Link href="/diagnose" className="flex-1">
-          <button className="w-full h-11 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
-            New Diagnosis
-          </button>
+        <Link href="/diagnose" className="flex-1 h-11 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+          New Diagnosis
         </Link>
-        <Link href="/diagnose/history" className="flex-1">
-          <button className="w-full h-11 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-colors">
-            View History
-          </button>
+        <Link href="/diagnose/history" className="flex-1 h-11 inline-flex items-center justify-center rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-colors">
+          View History
         </Link>
       </div>
     </div>

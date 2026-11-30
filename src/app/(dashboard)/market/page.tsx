@@ -113,8 +113,8 @@ export default function MarketPage() {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Market Prices</h1>
-        <p className="text-slate-500 mt-1">Live mandi prices across India, sourced from data.gov.in.</p>
+        <h1 className="text-[1.75rem] md:text-3xl font-semibold text-slate-900 leading-tight">Mandi prices</h1>
+        <p className="text-slate-600 mt-1.5">Today’s government mandi prices, from data.gov.in.</p>
       </div>
 
       {/* Filters */}

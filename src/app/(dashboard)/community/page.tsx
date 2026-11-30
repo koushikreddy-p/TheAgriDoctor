@@ -6,6 +6,7 @@ import { Plus, Search, MessageSquare, ThumbsUp, Loader2, Sparkles, Users as User
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { formatDate } from '@/lib/format'
 
 type Post = {
   id: string
@@ -31,7 +32,7 @@ function timeAgo(iso: string): string {
   if (hr < 24) return `${hr}h ago`
   const d = Math.floor(hr / 24)
   if (d < 30) return `${d}d ago`
-  return new Date(iso).toLocaleDateString()
+  return formatDate(iso)
 }
 
 function initialsOf(name: string) {
@@ -63,10 +64,10 @@ export default function CommunityPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Community</h1>
-          <p className="text-slate-500 mt-1">Ask questions, share knowledge, and learn from fellow farmers.</p>
+          <h1 className="text-[1.75rem] md:text-3xl font-semibold text-slate-900 leading-tight">Community</h1>
+          <p className="text-slate-600 mt-1.5">Questions and answers from farmers like you.</p>
         </div>
         <Link href="/community/new">
           <Button className="bg-emerald-600 hover:bg-emerald-700">

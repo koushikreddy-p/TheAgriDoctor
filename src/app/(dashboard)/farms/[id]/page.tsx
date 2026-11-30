@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
-  Trees, Leaf, ChevronLeft, Plus, Loader2, ChevronRight,
-  Droplets, AlertTriangle, CheckCircle2, Clock, Trash2
+Leaf, ChevronLeft, Plus, Loader2, ChevronRight,
+  Droplets, CheckCircle2, Clock, Trash2
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -131,16 +131,13 @@ export default function FarmDetailPage() {
       </Link>
 
       {/* Farm Header */}
-      <Card>
-        <CardContent className="p-6">
+      <section>
+        <div>
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-100 flex items-center justify-center">
-                <Trees className="w-7 h-7 text-emerald-600" />
-              </div>
               <div>
-                <h1 className="text-xl font-bold text-slate-800">{farm.name}</h1>
-                <p className="text-slate-500 text-sm mt-0.5">
+                <h1 className="text-[1.75rem] md:text-3xl font-semibold text-slate-900 leading-tight">{farm.name}</h1>
+                <p className="text-slate-600 mt-1">
                   {farm.total_area_acres ? `${farm.total_area_acres} acres` : 'Area not set'}
                   {farm.soil_type && ` · ${farm.soil_type} soil`}
                 </p>
@@ -151,7 +148,7 @@ export default function FarmDetailPage() {
               size="sm"
               onClick={deleteFarm}
               disabled={deleting}
-              className="text-red-600 hover:bg-red-50 border-red-200"
+              className="text-red-700 hover:bg-red-50 border-red-200"
             >
               {deleting ? (
                 <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
@@ -167,32 +164,33 @@ export default function FarmDetailPage() {
             </p>
           )}
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-5 border-t border-slate-50">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5 rounded-xl border border-slate-200 bg-white p-4">
             <div>
-              <p className="text-xs text-slate-400 uppercase tracking-wide">Area</p>
+              <p className="text-xs text-slate-500 uppercase tracking-wide">Area</p>
               <p className="text-base font-semibold text-slate-700 mt-1">{farm.total_area_acres ?? '—'} ac</p>
             </div>
             <div>
-              <p className="text-xs text-slate-400 uppercase tracking-wide">Soil</p>
+              <p className="text-xs text-slate-500 uppercase tracking-wide">Soil</p>
               <p className="text-base font-semibold text-slate-700 capitalize mt-1">{farm.soil_type ?? '—'}</p>
             </div>
             <div>
-              <p className="text-xs text-slate-400 uppercase tracking-wide flex items-center"><Droplets className="w-3 h-3 mr-1" />Water</p>
+              <p className="text-xs text-slate-500 uppercase tracking-wide flex items-center"><Droplets className="w-3 h-3 mr-1" />Water</p>
               <p className="text-base font-semibold text-slate-700 capitalize mt-1">{farm.water_source ?? '—'}</p>
             </div>
             <div>
-              <p className="text-xs text-slate-400 uppercase tracking-wide">Active Crops</p>
-              <p className="text-base font-semibold text-emerald-600 mt-1">{activeCrops.length}</p>
+              <p className="text-xs text-slate-500 uppercase tracking-wide">Active Crops</p>
+              <p className="text-base font-semibold text-slate-800 mt-1">{activeCrops.length}</p>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {/* Field Monitoring — Agro / satellite */}
       <FieldMonitoring
         farmId={farm.id}
         farmLat={farm.lat ?? null}
         farmLng={farm.lng ?? null}
+        onLocationSaved={(lat, lng) => setFarm((f) => (f ? { ...f, lat, lng } : f))}
       />
 
       {/* Weather Radar */}
@@ -342,7 +340,7 @@ export default function FarmDetailPage() {
       </Card>
 
       {/* Quick action - go to advisor */}
-      <Card className="bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-100">
+      <Card className="bg-slate-100 border-slate-200">
         <CardContent className="p-5 flex items-center justify-between">
           <div>
             <p className="font-semibold text-emerald-900">Ask the AI about this farm</p>

@@ -70,8 +70,8 @@ export default function CreatePostPage() {
       </Link>
 
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Ask the Community</h1>
-        <p className="text-slate-500 mt-1">Get advice from other farmers and our AI agronomy expert.</p>
+        <h1 className="text-[1.75rem] md:text-3xl font-semibold text-slate-900 leading-tight">Ask the community</h1>
+        <p className="text-slate-600 mt-1.5">Other farmers can answer, and you can ask for an AI answer too.</p>
       </div>
 
       {error && (

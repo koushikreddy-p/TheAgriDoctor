@@ -1,4 +1,5 @@
 import { requireUser } from '@/lib/auth'
+import { signImageRefs } from '@/lib/storage'
 import Link from 'next/link'
 import type { Diagnosis } from '@/types/diagnose'
 import { AlertTriangle, CheckCircle2, ChevronRight, Sprout, Clock, Filter, MapPin } from 'lucide-react'
@@ -12,10 +13,11 @@ const SEVERITY_STYLES: Record<string, string> = {
 }
 
 export default async function DiagnoseHistoryPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { crop?: string; severity?: string; status?: string }
+  searchParams: Promise<{ crop?: string; severity?: string; status?: string }>
 }) {
+  const searchParams = await searchParamsPromise
   const { user, supabase } = await requireUser()
 
   let query = supabase
@@ -31,15 +33,18 @@ export default async function DiagnoseHistoryPage({
   const { data, error } = await query.limit(50)
 
   void error
-  const diagnoses: Diagnosis[] = (data ?? []) as Diagnosis[]
+  // Sign every thumbnail (first image of each diagnosis) in a single storage call.
+  const rows = (data ?? []) as Diagnosis[]
+  const thumbs = await signImageRefs(supabase, rows.map((d) => d.image_urls?.[0]))
+  const diagnoses: Diagnosis[] = rows.map((d, i) => ({ ...d, image_urls: thumbs[i] ? [thumbs[i] as string] : [] }))
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Diagnosis History</h1>
-          <p className="text-slate-500 mt-1">{diagnoses.length} total record{diagnoses.length !== 1 ? 's' : ''} found</p>
+          <h1 className="text-[1.75rem] md:text-3xl font-semibold text-slate-900 leading-tight">Diagnosis history</h1>
+          <p className="text-slate-600 mt-1.5">{diagnoses.length} total record{diagnoses.length !== 1 ? 's' : ''} found</p>
         </div>
         <Link href="/diagnose">
           <button className="flex items-center h-10 px-4 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-colors">
@@ -132,7 +137,7 @@ export default async function DiagnoseHistoryPage({
                   <CardContent className="p-4 flex items-center gap-4">
                     {/* Image Thumbnail */}
                     {d.image_urls?.[0] ? (
-                      <div className="w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 border border-slate-200">
+                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden flex-shrink-0 border border-slate-200">
                         <img 
                           src={d.image_urls[0]} 
                           alt={d.disease_name ?? 'Crop image'}
@@ -152,7 +157,7 @@ export default async function DiagnoseHistoryPage({
                     {/* Info */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-sm font-semibold text-slate-800 truncate">
+                        <p className="text-[15px] font-semibold text-slate-900">
                           {d.disease_name ?? 'Unknown Condition'}
                         </p>
                         {d.severity && (
@@ -164,14 +169,14 @@ export default async function DiagnoseHistoryPage({
                           {d.status}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 mt-1 text-xs text-slate-500">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1 text-sm text-slate-500">
                         <span className="capitalize">{d.crop_type}</span>
                         {d.confidence_pct !== null && (
-                          <span className="flex items-center">
+                          <span className="flex items-center whitespace-nowrap">
                             {d.confidence_pct.toFixed(0)}% confidence
                           </span>
                         )}
-                        <span className="flex items-center">
+                        <span className="flex items-center whitespace-nowrap">
                           <Clock className="w-3 h-3 mr-1" />
                           {new Date(d.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                         </span>

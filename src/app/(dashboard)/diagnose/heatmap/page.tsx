@@ -102,12 +102,9 @@ export default function DiagnoseHeatmapPage() {
       </Link>
 
       <div>
-        <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-          <MapPin className="w-6 h-6 text-emerald-600" />
-          Disease & Pest Heatmap
-        </h1>
-        <p className="text-slate-500 mt-1 text-sm">
-          Location of reported crop issues across the community. Helps you anticipate nearby outbreaks.
+        <h1 className="text-[1.75rem] md:text-3xl font-semibold text-slate-900 leading-tight">Disease map</h1>
+        <p className="text-slate-600 mt-1.5">
+          Crop problems reported by farmers near you, so you can act before they spread. Locations are rounded to about 1 km.
         </p>
       </div>
 

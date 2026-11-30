@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
-  Bell, Check, Trash2, Filter, ChevronLeft, Loader2, MailOpen, Mail, AlertCircle,
+  Bell, Check, Trash2, Filter, Loader2, MailOpen, Mail, AlertCircle,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { formatDateTime } from '@/lib/format'
 
 type Notif = {
   id: string
@@ -146,23 +147,16 @@ export default function AlertsPage() {
 
   return (
     <div className="space-y-6">
-      <Link href="/" className="inline-flex items-center text-sm text-slate-600 hover:text-emerald-700">
-        <ChevronLeft className="w-4 h-4 mr-1" /> Back to dashboard
-      </Link>
-
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-            <Bell className="w-6 h-6 text-emerald-600" />
-            Alerts & Notifications
-          </h1>
-          <p className="text-slate-500 mt-1 text-sm">
+          <h1 className="text-[1.75rem] md:text-3xl font-semibold text-slate-900 leading-tight">Alerts</h1>
+          <p className="text-slate-600 mt-1.5">
             {total} notification{total === 1 ? '' : 's'} · {unread} unread
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link href="/settings/alerts" className="text-xs">
-            <Button size="sm" variant="outline">Alert settings</Button>
+            <Button size="sm" variant="outline">Alert limits</Button>
           </Link>
           {unread > 0 && (
             <Button size="sm" variant="outline" onClick={() => act('mark_all_read')} disabled={acting}>
@@ -187,14 +181,14 @@ export default function AlertsPage() {
       {/* Filters */}
       <Card>
         <CardContent className="p-4 flex items-center gap-4 flex-wrap">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Filter className="w-4 h-4 text-slate-400" />
             <span className="text-xs text-slate-500 uppercase tracking-wide">Level</span>
             {LEVELS.map((l) => (
               <button
                 key={l.key}
                 onClick={() => setLevel(l.key)}
-                className={`text-[11px] px-2.5 py-1 rounded-md border ${
+                className={`text-xs px-3 py-1.5 rounded-md border ${
                   level === l.key
                     ? 'border-emerald-500 ring-1 ring-emerald-200 ' + l.color
                     : 'border-slate-200 text-slate-500 hover:border-slate-300'
@@ -204,14 +198,14 @@ export default function AlertsPage() {
               </button>
             ))}
           </div>
-          <span className="h-4 w-px bg-slate-200" />
-          <div className="flex items-center gap-2">
+          <span className="hidden sm:block h-4 w-px bg-slate-200" />
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-slate-500 uppercase tracking-wide">Status</span>
             {STATUSES.map((s) => (
               <button
                 key={s.key}
                 onClick={() => setStatus(s.key)}
-                className={`text-[11px] px-2.5 py-1 rounded-md border ${
+                className={`text-xs px-3 py-1.5 rounded-md border ${
                   status === s.key
                     ? 'border-emerald-500 ring-1 ring-emerald-200 bg-emerald-50 text-emerald-700'
                     : 'border-slate-200 text-slate-500 hover:border-slate-300'
@@ -226,7 +220,7 @@ export default function AlertsPage() {
 
       {/* Bulk action bar */}
       {hasSel && (
-        <div className="sticky top-2 z-20 bg-white border border-emerald-200 rounded-lg shadow-sm px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+        <div className="sticky top-16 z-10 bg-white border border-emerald-200 rounded-lg shadow-sm px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap">
           <div className="text-sm text-slate-700 font-medium">
             {selIds.length} selected
           </div>
@@ -320,19 +314,14 @@ export default function AlertsPage() {
                       )}
                     </div>
                     {n.message && (
-                      <p className="text-xs text-slate-600 mt-1">{n.message}</p>
+                      <p className="text-sm text-slate-700 mt-1">{n.message}</p>
                     )}
-                    <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-1.5">
-                      <span>{timeAgo(n.created_at)}</span>
-                      <span>·</span>
-                      <span>{new Date(n.created_at).toLocaleString()}</span>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1.5">
+                      <span className="whitespace-nowrap" title={formatDateTime(n.created_at)}>{timeAgo(n.created_at)}</span>
                       {farmId && (
-                        <>
-                          <span>·</span>
-                          <Link href={`/farms/${farmId}`} className="text-emerald-600 hover:text-emerald-700 font-medium">
-                            View farm →
-                          </Link>
-                        </>
+                        <Link href={`/farms/${farmId}`} className="whitespace-nowrap text-emerald-800 font-semibold hover:underline underline-offset-4">
+                          View farm →
+                        </Link>
                       )}
                     </div>
                   </div>
