@@ -193,6 +193,7 @@ export default function FarmDetailPage() {
         farmId={farm.id}
         farmLat={farm.lat ?? null}
         farmLng={farm.lng ?? null}
+        onLocationSaved={(lat, lng) => setFarm((f) => (f ? { ...f, lat, lng } : f))}
       />
 
       {/* Weather Radar */}

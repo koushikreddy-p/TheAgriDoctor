@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ChevronLeft, Loader2 } from 'lucide-react'
+import { ChevronLeft, Loader2, MapPin } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -25,6 +25,20 @@ export default function NewFarmPage() {
     soil_type: '',
     water_source: '',
   })
+
+  const [locating, setLocating] = useState(false)
+  const useMyLocation = () => {
+    if (!('geolocation' in navigator)) { setError('This browser cannot detect location. Enter the numbers instead.'); return }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setForm((f) => ({ ...f, lat: pos.coords.latitude.toFixed(6), lng: pos.coords.longitude.toFixed(6) }))
+        setLocating(false)
+      },
+      () => { setError('Could not get your location. Allow location access, or enter the numbers.'); setLocating(false) },
+      { enableHighAccuracy: true, timeout: 15000 }
+    )
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -133,6 +147,7 @@ export default function NewFarmPage() {
         <Card>
           <CardHeader className="pb-4">
             <CardTitle className="text-base">Location (Optional)</CardTitle>
+            <CardDescription>Needed for field monitoring, weather radar and the disease map. Tap the button while standing in the field.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-4">
@@ -145,6 +160,10 @@ export default function NewFarmPage() {
                 <Input id="lng" type="number" step="any" placeholder="e.g. 72.8242" {...field('lng')} />
               </div>
             </div>
+            <Button type="button" variant="outline" onClick={useMyLocation} disabled={locating} className="mt-4 text-sm">
+              {locating ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <MapPin className="w-4 h-4 mr-1" />}
+              {locating ? 'Locating…' : 'Use my location'}
+            </Button>
           </CardContent>
         </Card>
 

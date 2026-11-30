@@ -37,6 +37,11 @@ export async function POST(req: NextRequest) {
       return Number.isFinite(n) ? n : null
     }
 
+    const la = toNumOrNull(lat), lo = toNumOrNull(lng)
+    if ((la !== null && (la < -90 || la > 90)) || (lo !== null && (lo < -180 || lo > 180))) {
+      return NextResponse.json({ error: 'Latitude must be between -90 and 90, longitude between -180 and 180' }, { status: 400 })
+    }
+
     const { data, error } = await supabase
       .from('farms')
       .insert({

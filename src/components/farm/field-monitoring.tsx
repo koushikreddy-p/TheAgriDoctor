@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  Activity, AlertCircle, CloudRain, CloudSun, Droplets, Gauge, Leaf, Loader2, Map as MapIcon, Radar, RefreshCw, Satellite, Sun, Thermometer, Wind, Trash2,
+  Activity, AlertCircle, CloudRain, CloudSun, Droplets, Gauge, Leaf, Loader2, Map as MapIcon, MapPin, Radar, RefreshCw, Satellite, Sun, Thermometer, Wind, Trash2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -80,7 +80,91 @@ function ndviLabel(mean?: number): string {
   return 'Very poor / bare'
 }
 
-export function FieldMonitoring({ farmId, farmLat, farmLng }: { farmId: string; farmLat: number | null; farmLng: number | null }) {
+function SetFarmLocation({ farmId, onSaved }: { farmId: string; onSaved: (lat: number, lng: number) => void }) {
+  const [lat, setLat] = useState('')
+  const [lng, setLng] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [locating, setLocating] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  const useMyLocation = () => {
+    if (!('geolocation' in navigator)) { setErr('This browser cannot detect location. Enter the numbers instead.'); return }
+    setLocating(true)
+    setErr(null)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLat(pos.coords.latitude.toFixed(6))
+        setLng(pos.coords.longitude.toFixed(6))
+        setLocating(false)
+      },
+      () => { setErr('Could not get your location. Allow location access, or enter the numbers.'); setLocating(false) },
+      { enableHighAccuracy: true, timeout: 15000 }
+    )
+  }
+
+  const save = async () => {
+    const la = Number(lat), lo = Number(lng)
+    if (lat.trim() === '' || lng.trim() === '' || !Number.isFinite(la) || !Number.isFinite(lo) || la < -90 || la > 90 || lo < -180 || lo > 180) {
+      setErr('Enter a latitude between -90 and 90 and a longitude between -180 and 180.')
+      return
+    }
+    setSaving(true)
+    setErr(null)
+    try {
+      const res = await fetch(`/api/farms/${farmId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lat: la, lng: lo }),
+      })
+      if (!res.ok) {
+        const b = await res.json().catch(() => ({}))
+        throw new Error(b.error ?? `HTTP ${res.status}`)
+      }
+      onSaved(la, lo)
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+      <div className="flex items-start gap-2 text-sm text-amber-800">
+        <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+        <span>This farm has no location yet. Set it here to turn on monitoring. Stand in the field and tap <b>Use my location</b>, or type the coordinates (in Google Maps, long-press the field to see them).</span>
+      </div>
+      <div className="flex items-end gap-3 flex-wrap">
+        <div>
+          <label className="text-xs text-slate-500 block mb-1">Latitude</label>
+          <input type="number" step="any" placeholder="e.g. 17.4401" value={lat} onChange={(e) => setLat(e.target.value)}
+            className="h-9 w-36 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800" />
+        </div>
+        <div>
+          <label className="text-xs text-slate-500 block mb-1">Longitude</label>
+          <input type="number" step="any" placeholder="e.g. 78.3489" value={lng} onChange={(e) => setLng(e.target.value)}
+            className="h-9 w-36 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800" />
+        </div>
+        <Button type="button" variant="outline" onClick={useMyLocation} disabled={locating || saving} className="text-sm">
+          {locating ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <MapPin className="w-4 h-4 mr-1" />}
+          {locating ? 'Locating…' : 'Use my location'}
+        </Button>
+        <Button type="button" onClick={save} disabled={saving || locating} className="bg-emerald-600 hover:bg-emerald-700 text-sm">
+          {saving ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : null}
+          {saving ? 'Saving…' : 'Save location'}
+        </Button>
+      </div>
+      {err && <div className="text-xs text-red-600">{err}</div>}
+    </div>
+  )
+}
+
+export function FieldMonitoring({ farmId, farmLat, farmLng, onLocationSaved }: {
+  farmId: string
+  farmLat: number | null
+  farmLng: number | null
+  onLocationSaved?: (lat: number, lng: number) => void
+}) {
   const [state, setState] = useState<MonitorResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -201,14 +285,9 @@ export function FieldMonitoring({ farmId, farmLat, farmLng }: { farmId: string; 
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {!hasCoords && !showMap ? (
-            <div className="flex items-start gap-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3">
-              <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-              <span>This farm has no GPS coordinates yet. Edit the farm and set latitude + longitude, or draw a polygon on the map below.</span>
-            </div>
-          ) : null}
-
-          {showMap && hasCoords ? (
+          {!hasCoords ? (
+            <SetFarmLocation farmId={farmId} onSaved={(la, lo) => onLocationSaved?.(la, lo)} />
+          ) : showMap ? (
             <PolygonMap
               centerLat={farmLat as number}
               centerLng={farmLng as number}
@@ -233,7 +312,7 @@ export function FieldMonitoring({ farmId, farmLat, farmLng }: { farmId: string; 
               </div>
               <Button
                 onClick={() => handleEnable()}
-                disabled={enabling || !hasCoords}
+                disabled={enabling}
                 className="bg-emerald-600 hover:bg-emerald-700 text-sm"
               >
                 {enabling ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Radar className="w-4 h-4 mr-1" />}
@@ -243,7 +322,7 @@ export function FieldMonitoring({ farmId, farmLat, farmLng }: { farmId: string; 
                 type="button"
                 variant="outline"
                 onClick={() => setShowMap(true)}
-                disabled={!hasCoords || enabling}
+                disabled={enabling}
                 className="text-sm"
               >
                 <MapIcon className="w-4 h-4 mr-1" />

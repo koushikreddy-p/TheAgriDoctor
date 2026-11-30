@@ -41,6 +41,11 @@ export async function PUT(req: NextRequest, { params: paramsPromise }: { params:
       water_source: text(body.water_source, 50),
     }
     for (const k of Object.keys(update)) if (update[k] === undefined || !(k in body)) delete update[k]
+    const lat = update.lat as number | null | undefined
+    const lng = update.lng as number | null | undefined
+    if ((typeof lat === 'number' && (lat < -90 || lat > 90)) || (typeof lng === 'number' && (lng < -180 || lng > 180))) {
+      return NextResponse.json({ error: 'Latitude must be between -90 and 90, longitude between -180 and 180' }, { status: 400 })
+    }
     if (Object.keys(update).length === 0) return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
 
     const { data, error } = await supabase
