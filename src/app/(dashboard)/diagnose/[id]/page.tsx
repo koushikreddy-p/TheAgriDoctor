@@ -97,7 +97,7 @@ export default async function DiagnoseResultPage({ params: paramsPromise }: { pa
       </nav>
 
       {/* Hero Card */}
-      <Card className={`border-2 ${diagnosis.severity === 'critical' ? 'border-red-200' : diagnosis.severity === 'high' ? 'border-orange-200' : 'border-slate-200'}`}>
+      <Card className={`border ${diagnosis.severity === 'critical' ? 'border-red-200' : diagnosis.severity === 'high' ? 'border-orange-200' : 'border-slate-200'}`}>
         <CardContent className="p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1">
@@ -108,7 +108,7 @@ export default async function DiagnoseResultPage({ params: paramsPromise }: { pa
                 </span>
                 <span className="text-xs text-slate-400 uppercase tracking-wide">{diagnosis.crop_type}</span>
               </div>
-              <h1 className="text-2xl font-bold text-slate-800">
+              <h1 className="text-[1.75rem] md:text-3xl font-semibold text-slate-900 leading-tight">
                 {report?.disease_name ?? diagnosis.disease_name ?? 'Unknown Condition'}
               </h1>
               {report?.affected_part && (
@@ -117,12 +117,6 @@ export default async function DiagnoseResultPage({ params: paramsPromise }: { pa
               {diagnosis.confidence_pct !== null && (
                 <ConfidenceBar value={diagnosis.confidence_pct} />
               )}
-            </div>
-            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0 ${diagnosis.severity === 'critical' || diagnosis.severity === 'high' ? 'bg-red-50' : 'bg-emerald-50'}`}>
-              {report?.is_diseased
-                ? <AlertTriangle className={`w-8 h-8 ${diagnosis.severity === 'critical' || diagnosis.severity === 'high' ? 'text-red-500' : 'text-amber-500'}`} />
-                : <CheckCircle2 className="w-8 h-8 text-emerald-500" />
-              }
             </div>
           </div>
 

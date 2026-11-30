@@ -92,8 +92,8 @@ export default function NewFarmPage() {
       </div>
 
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">Add New Farm</h1>
-        <p className="text-slate-500 mt-1">Your farm data helps the AI advisor give you personalized advice.</p>
+        <h1 className="text-[1.75rem] md:text-3xl font-semibold text-slate-900 leading-tight">Add a farm</h1>
+        <p className="text-slate-600 mt-1.5">Soil and water details help the advisor give advice for this field.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">

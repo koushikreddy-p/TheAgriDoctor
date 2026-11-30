@@ -85,8 +85,8 @@ export default function ProfilePage() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Profile &amp; Settings</h1>
-        <p className="text-slate-500 mt-1">Keep your details up to date so the AI advisor gives localized advice.</p>
+        <h1 className="text-[1.75rem] md:text-3xl font-semibold text-slate-900 leading-tight">Profile</h1>
+        <p className="text-slate-600 mt-1.5">Your district and language help the advisor give local answers.</p>
       </div>
 
       {message && (

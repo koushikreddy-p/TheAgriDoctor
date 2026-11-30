@@ -3,11 +3,12 @@
 import { useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { Loader2, Sprout, Mail, Lock, AlertCircle } from 'lucide-react'
+import { Loader2, Mail, Lock, AlertCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Brand } from '@/components/layout/brand'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 function LoginForm() {
@@ -98,18 +99,16 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
       <div className="w-full max-w-md">
-        <div className="flex items-center justify-center gap-2 mb-8">
-          <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center shadow">
-            <Sprout className="w-6 h-6 text-white" />
-          </div>
-          <span className="text-2xl font-bold text-slate-800 tracking-tight">AgriDoctor</span>
+        <div className="mb-6 flex flex-col items-center text-center gap-2">
+          <Brand />
+          <p className="text-sm text-slate-600">Crop diagnosis, farm advice and field alerts for Indian farmers</p>
         </div>
 
-        <Card className="shadow-xl border-slate-100">
+        <Card className="border-slate-200">
           <CardHeader>
-            <CardTitle>Welcome back</CardTitle>
+            <CardTitle className="font-display text-2xl">Welcome back</CardTitle>
             <CardDescription>Sign in to your AgriDoctor account</CardDescription>
           </CardHeader>
           <CardContent>

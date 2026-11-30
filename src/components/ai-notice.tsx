@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 export function AiNotice({ compact = false, className = '' }: { compact?: boolean; className?: string }) {
   if (compact) {
     return (
-      <p className={cn('text-[11px] text-slate-400 text-center', className)}>
+      <p className={cn('text-[11px] leading-snug text-slate-500 text-center', className)}>
         AI guidance can be wrong. Confirm pesticide use with your local agriculture officer or Krishi Vigyan Kendra, and always follow the product label.
       </p>
     )

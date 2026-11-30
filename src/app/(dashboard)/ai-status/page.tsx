@@ -1,7 +1,7 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useState } from 'react'
-import { Activity, ArrowRight, CheckCircle2, ChevronDown, Clock, Cpu, Eye, KeyRound, Loader2, MessageSquareText, Play, RefreshCw, ShieldCheck, Timer, XCircle, Zap } from 'lucide-react'
+import { Activity, ArrowRight, CheckCircle2, ChevronDown, Clock, Eye, KeyRound, Loader2, MessageSquareText, Play, RefreshCw, ShieldCheck, Timer, XCircle, Zap } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { modelInfo } from '@/lib/ai-models'
@@ -142,10 +142,8 @@ export default function AiStatusPage() {
     <div className="max-w-6xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
-            <Cpu className="w-6 h-6 text-emerald-600" /> AI Engine
-          </h1>
-          <p className="text-slate-500 mt-1">
+          <h1 className="text-[1.75rem] md:text-3xl font-semibold text-slate-900 leading-tight">AI engine status</h1>
+          <p className="text-slate-600 mt-1.5 max-w-2xl">
             Every AI feature runs on a multi-provider fallback chain. If one model is down, slow or rate-limited, the next one answers automatically.
           </p>
         </div>

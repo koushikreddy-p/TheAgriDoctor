@@ -3,9 +3,9 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { UploadCloud, X, Loader2, Sprout, AlertCircle, CheckCircle2, ChevronDown, ImageDown, ShieldCheck, Cpu } from 'lucide-react'
+import { X, Loader2, Sprout, AlertCircle, CheckCircle2, ImageDown, ShieldCheck, Cpu, Camera, ImagePlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { compressImage, uploadDiagnosisImage } from '@/lib/upload'
 import { createClient } from '@/lib/supabase/client'
 
@@ -68,6 +68,7 @@ export default function DiagnosePage() {
   const [errorMsg, setErrorMsg] = useState('')
   const [isDragging, setIsDragging] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const cameraInputRef = useRef<HTMLInputElement>(null)
 
   const addFiles = useCallback((newFiles: File[]) => {
     const imageFiles = newFiles.filter(f => f.type.startsWith('image/'))
@@ -168,165 +169,114 @@ export default function DiagnosePage() {
     return () => clearInterval(id)
   }, [busy])
 
+  const stepLabel = 'text-xs font-semibold uppercase tracking-[0.1em] text-slate-500'
+
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      {/* Header */}
+    <div className="max-w-2xl mx-auto space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800 tracking-tight">AI Crop Disease Detection</h1>
-        <p className="text-slate-500 mt-1">Upload clear photos of your crop and get instant expert analysis powered by AI.</p>
+        <h1 className="text-[1.75rem] md:text-3xl font-semibold text-slate-900 leading-tight">Diagnose a crop</h1>
+        <p className="text-slate-600 mt-1.5">Photograph the sick leaf or stem. You’ll get the likely disease, treatment and how soon to act.</p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Step 1 — Select Your Crop</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="relative">
-            <select
-              id="crop-select"
-              value={cropType}
-              onChange={e => setCropType(e.target.value)}
-              className="w-full appearance-none h-11 rounded-lg border border-slate-200 bg-white px-4 pr-10 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all cursor-pointer"
-            >
-              <option value="" disabled>Select a crop type...</option>
-              {CROP_OPTIONS.map(c => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-          </div>
-        </CardContent>
-      </Card>
+      {/* 1 — crop */}
+      <section aria-labelledby="crop-label">
+        <p id="crop-label" className={stepLabel}>1 · Which crop?</p>
+        <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-labelledby="crop-label">
+          {CROP_OPTIONS.map((c) => {
+            const on = cropType === c
+            return (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setCropType(c)}
+                className={`h-10 px-4 rounded-full border text-sm font-medium transition-colors ${
+                  on ? 'bg-emerald-800 border-emerald-800 text-white' : 'bg-white border-slate-300 text-slate-800 hover:border-slate-500'
+                }`}
+              >
+                {c}
+              </button>
+            )
+          })}
+        </div>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Step 2 — Upload Crop Images</CardTitle>
-          <CardDescription>Upload 1–5 clear photos of the affected area. More photos = better accuracy.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Drop zone */}
-          <div
-            onDrop={handleDrop}
-            onDragOver={e => { e.preventDefault(); setIsDragging(true) }}
-            onDragLeave={() => setIsDragging(false)}
-            onClick={() => fileInputRef.current?.click()}
-            className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-10 cursor-pointer transition-all select-none
-              ${isDragging
-                ? 'border-emerald-400 bg-emerald-50'
-                : 'border-slate-200 hover:border-emerald-300 hover:bg-slate-50'
-              }
-            `}
-          >
-            <UploadCloud className={`w-10 h-10 mb-3 ${isDragging ? 'text-emerald-500' : 'text-slate-300'}`} />
-            <p className="text-sm font-medium text-slate-600">
-              {isDragging ? 'Drop images here' : 'Drag & drop images or click to browse'}
-            </p>
-            <p className="text-xs text-slate-400 mt-1">JPG or PNG · up to 5 photos · resized automatically for fast upload</p>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              capture="environment"
-              className="hidden"
-              onChange={e => addFiles(Array.from(e.target.files ?? []))}
-            />
-          </div>
+      {/* 2 — photos */}
+      <section aria-labelledby="photo-label">
+        <p id="photo-label" className={stepLabel}>2 · Photos of the problem</p>
+        <p className="mt-2 text-sm text-slate-600">Up to 5 photos in daylight. Get close to the spots, and keep the leaf in focus.</p>
 
-          {/* Image previews */}
+        <div
+          onDrop={handleDrop}
+          onDragOver={e => { e.preventDefault(); setIsDragging(true) }}
+          onDragLeave={() => setIsDragging(false)}
+          className={`mt-3 rounded-xl border-2 border-dashed p-4 sm:p-6 transition-colors ${isDragging ? 'border-emerald-600 bg-emerald-50' : 'border-slate-300 bg-white'}`}
+        >
           {previews.length > 0 && (
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 mb-4">
               {previews.map((src, idx) => (
-                <div key={idx} className="relative group aspect-square rounded-lg overflow-hidden border border-slate-200">
-                  <Image
-                    src={src}
-                    alt={`Preview ${idx + 1}`}
-                    fill
-                    className="object-cover"
-                    unoptimized
-                  />
+                <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-slate-200">
+                  <Image src={src} alt={`Photo ${idx + 1}`} fill className="object-cover" unoptimized />
                   <button
-                    onClick={e => { e.stopPropagation(); removeFile(idx) }}
-                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    type="button"
+                    onClick={() => removeFile(idx)}
+                    className="absolute top-1 right-1 w-7 h-7 rounded-full bg-slate-950/70 text-white flex items-center justify-center"
+                    aria-label={`Remove photo ${idx + 1}`}
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-4 h-4" />
                   </button>
-                  <div className="absolute bottom-1 left-1 text-[10px] bg-black/50 text-white px-1 rounded">
-                    {idx + 1}
-                  </div>
                 </div>
               ))}
-              {previews.length < 5 && (
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  className="aspect-square rounded-lg border-2 border-dashed border-slate-200 hover:border-emerald-300 flex items-center justify-center text-slate-400 hover:text-emerald-500 transition-colors"
-                >
-                  <UploadCloud className="w-5 h-5" />
-                </button>
-              )}
             </div>
           )}
-        </CardContent>
-      </Card>
 
-      {/* Error message */}
+          {previews.length < 5 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <Button type="button" variant="outline" className="h-12" onClick={() => cameraInputRef.current?.click()}>
+                <Camera className="w-5 h-5" /> Take a photo
+              </Button>
+              <Button type="button" variant="outline" className="h-12" onClick={() => fileInputRef.current?.click()}>
+                <ImagePlus className="w-5 h-5" /> Choose from gallery
+              </Button>
+            </div>
+          )}
+          <p className="mt-3 text-xs text-slate-500 text-center">
+            {previews.length}/5 photos{previews.length < 5 ? ' · on a computer you can also drag photos here' : ''}
+          </p>
+          <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="hidden"
+            onChange={e => { addFiles(Array.from(e.target.files ?? [])); e.target.value = '' }} />
+          <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden"
+            onChange={e => { addFiles(Array.from(e.target.files ?? [])); e.target.value = '' }} />
+        </div>
+      </section>
+
       {uiState === 'error' && (
-        <div className="flex items-start space-x-3 p-4 rounded-xl border border-red-200 bg-red-50">
-          <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+        <div role="alert" className="flex items-start gap-3 p-4 rounded-xl border border-red-200 bg-red-50">
+          <AlertCircle className="w-5 h-5 text-red-700 flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-semibold text-red-800">Analysis Failed</p>
-            <p className="text-sm text-red-700 mt-0.5">{errorMsg}</p>
+            <p className="text-sm font-semibold text-red-900">The analysis didn’t finish</p>
+            <p className="text-sm text-red-800 mt-0.5">{errorMsg}</p>
           </div>
         </div>
       )}
 
       {busy && <ProgressCard state={uiState} seconds={seconds} />}
 
-      {/* Submit */}
-      <Button
-        onClick={handleDiagnose}
-        disabled={isDisabled}
-        className="w-full h-12 text-base bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        {(uiState === 'compressing' || uiState === 'uploading' || uiState === 'analyzing') && (
-          <>
-            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-            Analysing your crop…
-          </>
+      <div className="space-y-2">
+        <Button onClick={handleDiagnose} disabled={isDisabled} className="w-full h-12 text-base">
+          {(uiState === 'compressing' || uiState === 'uploading' || uiState === 'analyzing') && (
+            <><Loader2 className="w-5 h-5 animate-spin" /> Checking your crop…</>
+          )}
+          {uiState === 'done' && (<><CheckCircle2 className="w-5 h-5" /> Done, opening the report…</>)}
+          {(uiState === 'idle' || uiState === 'error') && (<><Sprout className="w-5 h-5" /> Get diagnosis</>)}
+        </Button>
+        {!busy && (!cropType || files.length === 0) && (
+          <p className="text-center text-sm text-slate-500">
+            {!cropType && files.length === 0 ? 'Choose a crop and add a photo to continue.' : !cropType ? 'Choose the crop to continue.' : 'Add at least one photo to continue.'}
+          </p>
         )}
-        {uiState === 'done' && (
-          <>
-            <CheckCircle2 className="w-5 h-5 mr-2" />
-            Done! Redirecting…
-          </>
-        )}
-        {(uiState === 'idle' || uiState === 'error') && (
-          <>
-            <Sprout className="w-5 h-5 mr-2" />
-            Detect Disease
-          </>
-        )}
-      </Button>
-
-      {/* Tips */}
-      <Card className="bg-amber-50/60 border-amber-100">
-        <CardContent className="p-4">
-          <p className="text-xs font-semibold text-amber-800 mb-2 uppercase tracking-wide">📷 Tips for Best Results</p>
-          <ul className="space-y-1">
-            {[
-              'Take photos in natural daylight',
-              'Focus on the most affected area (e.g., spots, discoloration)',
-              'Include both healthy and diseased parts in separate photos',
-              'Avoid blurry or dark images',
-            ].map((tip, i) => (
-              <li key={i} className="text-xs text-amber-700 flex items-center">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 mr-2 flex-shrink-0" />
-                {tip}
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
+      </div>
     </div>
   )
 }

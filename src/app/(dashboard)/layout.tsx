@@ -1,5 +1,6 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Navbar } from "@/components/layout/navbar";
+import { MobileNav } from "@/components/layout/mobile-nav";
 import { requireUser } from "@/lib/auth";
 
 function initialsOf(name: string, email: string) {
@@ -28,14 +29,15 @@ export default async function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
-      {/* Sidebar - fixed width on desktop */}
+      {/* Desktop: fixed sidebar. Phone: bottom tab bar. */}
       <Sidebar profile={profileInfo} />
-      
-      {/* Main Content Area */}
-      <div className="flex-1 md:ml-64 flex flex-col min-h-screen transition-all">
+      <MobileNav profile={profileInfo} />
+
+      <div className="flex-1 min-w-0 md:ml-60 flex flex-col min-h-screen">
         <Navbar profile={profileInfo} />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="max-w-7xl mx-auto">
+        {/* Bottom padding keeps content clear of the phone tab bar. */}
+        <main className="flex-1 px-4 pt-4 pb-28 sm:px-6 sm:pt-6 md:pb-10 lg:px-10 lg:pt-8">
+          <div className="max-w-6xl mx-auto">
             {children}
           </div>
         </main>

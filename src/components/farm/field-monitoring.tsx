@@ -273,7 +273,7 @@ export function FieldMonitoring({ farmId, farmLat, farmLng, onLocationSaved }: {
   if (!state?.enabled) {
     const hasCoords = typeof farmLat === 'number' && typeof farmLng === 'number'
     return (
-      <Card className="border-emerald-100 bg-gradient-to-br from-emerald-50 to-white">
+      <Card className="border-slate-200 bg-white">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
             <Satellite className="w-4 h-4 text-emerald-600" />
@@ -555,25 +555,17 @@ function uvLabel(uvi: number): string {
 }
 
 function MetricCard({
-  icon, label, value, detail, tone = 'slate',
-}: { icon: React.ReactNode; label: string; value: string; detail?: string; tone?: 'amber' | 'sky' | 'slate' | 'emerald' | 'orange' | 'yellow' | 'blue' }) {
-  const tones: Record<string, string> = {
-    amber: 'bg-amber-50 text-amber-700 border-amber-100',
-    sky: 'bg-sky-50 text-sky-700 border-sky-100',
-    slate: 'bg-slate-50 text-slate-700 border-slate-100',
-    emerald: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-    orange: 'bg-orange-50 text-orange-700 border-orange-100',
-    yellow: 'bg-yellow-50 text-yellow-700 border-yellow-100',
-    blue: 'bg-blue-50 text-blue-700 border-blue-100',
-  }
+  icon, label, value, detail,
+}: { icon: React.ReactNode; label: string; value: string; detail?: string; tone?: string }) {
+  // Readings share one neutral style; colour is reserved for alerts.
   return (
-    <div className={`rounded-xl border p-3 ${tones[tone]}`}>
-      <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide opacity-80">
+    <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+      <div className="flex items-center gap-1.5 text-xs text-slate-500 [&_svg]:text-slate-400">
         {icon}
         {label}
       </div>
-      <div className="mt-1 text-xl font-bold text-slate-900">{value}</div>
-      {detail && <div className="text-[11px] text-slate-500 mt-0.5 capitalize">{detail}</div>}
+      <div className="mt-1.5 font-display text-2xl font-semibold text-slate-900 tabular leading-none">{value}</div>
+      {detail && <div className="text-xs text-slate-500 mt-1 capitalize">{detail}</div>}
     </div>
   )
 }

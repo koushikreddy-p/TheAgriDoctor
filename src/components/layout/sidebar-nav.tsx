@@ -2,98 +2,59 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Trees, Sprout, Cloud, LayoutDashboard, MessageCircle, BarChart3, Users, History, Settings, X, Bell, Cpu } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { NAV_GROUPS, activeHref } from './nav-items'
+import { Brand } from './brand'
 
-const navItems = [
-  { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-  { name: 'AI Diagnosis', href: '/diagnose', icon: Sprout },
-  { name: 'Diagnosis History', href: '/diagnose/history', icon: History },
-  { name: 'AI Advisor', href: '/advisor', icon: MessageCircle },
-  { name: 'Farm Management', href: '/farms', icon: Trees },
-  { name: 'Weather', href: '/weather', icon: Cloud },
-  { name: 'Market Prices', href: '/market', icon: BarChart3 },
-  { name: 'Community', href: '/community', icon: Users },
-  { name: 'Alerts', href: '/alerts', icon: Bell },
-  { name: 'AI Engine', href: '/ai-status', icon: Cpu },
-  { name: 'Profile', href: '/profile', icon: Settings },
-]
-
-export function SidebarNav({
-  profile,
-  mobile = false,
-  onClose,
-}: {
-  profile: { name: string; email: string; initials: string }
-  mobile?: boolean
-  onClose?: () => void
-}) {
+/** Desktop sidebar (md and up). Phones use the bottom tab bar in mobile-nav.tsx instead. */
+export function SidebarNav({ profile }: { profile: { name: string; email: string; initials: string } }) {
   const pathname = usePathname()
-
-  // Highlight only the most specific matching item (e.g. /diagnose/history ≠ /diagnose).
-  const matches = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/'))
-  const activeHref = navItems.map((i) => i.href).filter(matches).sort((a, b) => b.length - a.length)[0]
-  const isActive = (href: string) => href === activeHref
+  const active = activeHref(pathname)
 
   return (
-    <aside
-      className={cn(
-        'w-64 bg-white border-r border-slate-200 flex flex-col h-full',
-        !mobile && 'fixed inset-y-0 left-0 z-10 hidden md:flex'
-      )}
-    >
-      <div className="p-6 flex items-center justify-between border-b border-slate-100">
-        <Link href="/" className="flex items-center space-x-2" onClick={onClose}>
-          <div className="w-8 h-8 rounded bg-emerald-600 flex items-center justify-center">
-            <Sprout className="w-5 h-5 text-white" />
-          </div>
-          <span className="text-xl font-bold text-slate-800 tracking-tight">AgriDoctor</span>
-        </Link>
-        {mobile && (
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center"
-            aria-label="Close menu"
-          >
-            <X className="w-4 h-4 text-slate-500" />
-          </button>
-        )}
+    <aside className="fixed inset-y-0 left-0 z-20 hidden md:flex w-60 flex-col bg-emerald-950 text-slate-200">
+      <div className="h-16 px-5 flex items-center border-b border-white/10">
+        <Brand tone="light" />
       </div>
 
-      <div className="flex-1 py-6 px-4 space-y-1.5 overflow-y-auto">
-        <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-4 px-2">Menu</div>
-        {navItems.map((item) => {
-          const active = isActive(item.href)
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onClose}
-              className={cn(
-                'flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                active
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50'
-              )}
-            >
-              <item.icon className="w-5 h-5" />
-              <span>{item.name}</span>
-            </Link>
-          )
-        })}
-      </div>
+      <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-6" aria-label="Main">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label}>
+            <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-300/70">{group.label}</p>
+            <ul className="space-y-0.5">
+              {group.items.map((item) => {
+                const on = item.href === active
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={on ? 'page' : undefined}
+                      className={cn(
+                        'relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
+                        on ? 'bg-white/10 text-white font-semibold' : 'text-slate-300 hover:text-white hover:bg-white/5'
+                      )}
+                    >
+                      {on && <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-amber-400" aria-hidden />}
+                      <item.icon className={cn('w-[18px] h-[18px]', on ? 'text-amber-300' : 'text-slate-400')} />
+                      <span>{item.name}</span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
 
-      <div className="p-4 border-t border-slate-200 bg-slate-50">
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-800 font-bold uppercase">
-            {profile.initials}
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-slate-800 truncate">{profile.name}</p>
-            <p className="text-xs text-slate-500 truncate">{profile.email}</p>
-          </div>
-        </div>
-      </div>
+      <Link href="/profile" className="m-3 flex items-center gap-3 rounded-md px-3 py-3 hover:bg-white/5 border-t border-white/10">
+        <span className="w-9 h-9 shrink-0 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center text-sm font-bold">
+          {profile.initials}
+        </span>
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold text-white truncate">{profile.name}</span>
+          <span className="block text-xs text-slate-400 truncate">{profile.email}</span>
+        </span>
+      </Link>
     </aside>
   )
 }

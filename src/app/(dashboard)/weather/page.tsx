@@ -110,8 +110,8 @@ export default function WeatherPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Weather</h1>
-          <p className="text-slate-500 mt-1">Live conditions and 5-day forecast for your farm.</p>
+          <h1 className="text-[1.75rem] md:text-3xl font-semibold text-slate-900 leading-tight">Weather</h1>
+          <p className="text-slate-600 mt-1.5">Conditions now and the next five days.</p>
         </div>
         <form onSubmit={handleSearch} className="flex gap-2 w-full sm:w-auto">
           <div className="relative flex-1 sm:w-72">
@@ -144,7 +144,7 @@ export default function WeatherPage() {
       ) : data ? (
         <>
           {/* Current conditions */}
-          <Card className="bg-gradient-to-br from-sky-500 to-emerald-600 text-white border-0 shadow-lg">
+          <Card className="bg-emerald-900 text-white border-0">
             <CardContent className="p-6 sm:p-8">
               <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div>

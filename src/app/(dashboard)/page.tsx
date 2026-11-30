@@ -1,10 +1,6 @@
 import Link from 'next/link'
 import { requireUser } from '@/lib/auth'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import {
-  Activity, Sprout, Cloud, AlertTriangle, ArrowRight, Trees, BarChart3,
-  MessageCircle, Users as UsersIcon, Leaf, Satellite, Radar, Bell,
-  CalendarClock, CheckCircle2, Cpu } from 'lucide-react'
+import { Sprout, ArrowRight, MessageCircle } from 'lucide-react'
 import { computeAlerts, alertToneClasses, type MonitorSnapshot, ndviMean } from '@/lib/alerts'
 import { WeatherRadar } from '@/components/farm/weather-radar'
 import { formatDate, indiaHour } from '@/lib/format'
@@ -18,7 +14,6 @@ export default async function DashboardPage() {
     { count: farmCount },
     { data: crops },
     { data: diagnoses },
-    { count: sessionCount },
     { data: profile },
     { data: monitoredFarms },
   ] = await Promise.all([
@@ -33,7 +28,6 @@ export default async function DashboardPage() {
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(5),
-    supabase.from('chat_sessions').select('*', { count: 'exact', head: true }).eq('user_id', user.id),
     supabase.from('users').select('full_name').eq('id', user.id).maybeSingle(),
     supabase
       .from('farms')
@@ -146,507 +140,237 @@ export default async function DashboardPage() {
   })()
   const dateLabel = formatDate(today, { weekday: 'long', month: 'long', day: 'numeric' })
 
-  const tiles = [
-    {
-      label: 'Farm Health',
-      value: healthScore !== null ? `${healthScore}%` : '—',
-      sub: openIssues > 0 ? `${openIssues} urgent issue(s)` : 'No urgent issues',
-      icon: Activity,
-      tint: 'emerald',
-    },
-    {
-      label: 'Active Crops',
-      value: activeCrops.toString(),
-      sub: `${farmCount ?? 0} farm(s)`,
-      icon: Sprout,
-      tint: 'green',
-    },
-    {
-      label: 'Diagnoses',
-      value: (diagnoses?.length ?? 0).toString(),
-      sub: `${openIssues} open`,
-      icon: AlertTriangle,
-      tint: openIssues > 0 ? 'red' : 'slate',
-    },
-    {
-      label: 'AI Chats',
-      value: (sessionCount ?? 0).toString(),
-      sub: 'Conversations',
-      icon: MessageCircle,
-      tint: 'blue',
-    },
+  const firstName = displayName.split(/\s+/)[0]
+  const statusLine =
+    openIssues > 0
+      ? `${openIssues} crop problem${openIssues > 1 ? 's need' : ' needs'} attention.`
+      : totalCritical > 0
+      ? `${totalCritical} critical field alert${totalCritical > 1 ? 's' : ''} from satellite monitoring.`
+      : tasks.length > 0
+      ? `${tasks.length} task${tasks.length > 1 ? 's' : ''} planned for the next two weeks.`
+      : 'Nothing urgent on your farms today.'
+
+  const healthWord = healthScore === null ? 'No data yet' : healthScore >= 80 ? 'Good' : healthScore >= 50 ? 'Watch closely' : 'Needs attention'
+
+  const stats = [
+    { label: 'Farm health', value: healthScore !== null ? `${healthScore}` : '—', unit: healthScore !== null ? '/100' : '', note: healthWord, tone: healthScore !== null && healthScore < 50 ? 'text-red-700' : 'text-slate-900' },
+    { label: 'Active crops', value: String(activeCrops), unit: '', note: `on ${farmCount ?? 0} farm${farmCount === 1 ? '' : 's'}`, tone: 'text-slate-900' },
+    { label: 'Open problems', value: String(openIssues), unit: '', note: `${diagnoses?.length ?? 0} recent diagnoses`, tone: openIssues > 0 ? 'text-red-700' : 'text-slate-900' },
+    { label: 'Field alerts', value: String(totalCritical + totalWarning), unit: '', note: fieldHealth.length ? `${totalCritical} critical` : 'monitoring off', tone: totalCritical > 0 ? 'text-red-700' : 'text-slate-900' },
   ]
 
-  const tintClasses: Record<string, string> = {
-    emerald: 'bg-emerald-50 text-emerald-600',
-    green: 'bg-green-50 text-green-600',
-    red: 'bg-red-50 text-red-600',
-    slate: 'bg-slate-100 text-slate-500',
-    blue: 'bg-blue-50 text-blue-600',
+  const dueLabel = (due: string | null) => {
+    if (!due) return { text: 'No date', tone: 'text-slate-500' }
+    const d = Math.ceil((new Date(due).getTime() - Date.now()) / 86400000)
+    if (d < 0) return { text: `${Math.abs(d)} day${d === -1 ? '' : 's'} late`, tone: 'text-red-700 font-semibold' }
+    if (d === 0) return { text: 'Today', tone: 'text-amber-800 font-semibold' }
+    if (d === 1) return { text: 'Tomorrow', tone: 'text-amber-800 font-semibold' }
+    return { text: `In ${d} days`, tone: 'text-slate-600' }
   }
-  void tintClasses // retained for potential downstream use
 
-  const quickLinks = [
-    { href: '/diagnose', label: 'New Diagnosis', icon: Sprout },
-    { href: '/advisor', label: 'Ask AI Advisor', icon: MessageCircle },
-    { href: '/farms/new', label: 'Add Farm', icon: Trees },
-    { href: '/weather', label: 'Weather', icon: Cloud },
-    { href: '/market', label: 'Market Prices', icon: BarChart3 },
-    { href: '/alerts', label: 'Alerts', icon: Bell },
-    { href: '/ai-status', label: 'AI Engine', icon: Cpu },
-    { href: '/community', label: 'Community', icon: UsersIcon },
-  ]
+  const severityLabel = (s: string | null, name: string | null) => {
+    if (/healthy/i.test(name ?? '')) return { text: 'Healthy', dot: 'bg-emerald-600', tone: 'text-emerald-800' }
+    switch (s) {
+      case 'critical': return { text: 'Critical', dot: 'bg-red-600', tone: 'text-red-800' }
+      case 'high': return { text: 'High', dot: 'bg-red-500', tone: 'text-red-700' }
+      case 'medium': return { text: 'Medium', dot: 'bg-amber-500', tone: 'text-amber-800' }
+      case 'low': return { text: 'Low', dot: 'bg-slate-400', tone: 'text-slate-600' }
+      default: return { text: 'Unknown', dot: 'bg-slate-300', tone: 'text-slate-500' }
+    }
+  }
+
+  const scanAgo = (iso: string | null) => {
+    if (!iso) return 'never scanned'
+    const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
+    if (mins < 1) return 'scanned just now'
+    if (mins < 60) return `scanned ${mins} min ago`
+    const hrs = Math.floor(mins / 60)
+    if (hrs < 24) return `scanned ${hrs} h ago`
+    return `scanned ${Math.floor(hrs / 24)} d ago`
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Hero banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-600 via-emerald-500 to-teal-500 text-white shadow-lg">
-        {/* Decorative radial dots */}
-        <div
-          className="absolute inset-0 opacity-20 pointer-events-none"
-          style={{
-            backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)',
-            backgroundSize: '24px 24px',
-          }}
-        />
-        <div className="relative p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <p className="text-xs uppercase tracking-[.2em] text-emerald-100/90 font-medium">{dateLabel}</p>
-            <h1 className="text-2xl md:text-3xl font-bold mt-1 tracking-tight">
-              {greeting}, {displayName}
-            </h1>
-            <p className="text-emerald-50/90 mt-1 text-sm md:text-base max-w-xl">
-              {openIssues > 0
-                ? `You have ${openIssues} urgent issue${openIssues > 1 ? 's' : ''} needing attention.`
-                : totalCritical > 0
-                ? `${totalCritical} field alert${totalCritical > 1 ? 's' : ''} flagged by satellite monitoring.`
-                : tasks.length > 0
-                ? `${tasks.length} task${tasks.length > 1 ? 's' : ''} queued for the next 14 days.`
-                : 'Everything looks healthy across your farms today.'}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href="/diagnose"
-              className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-white text-emerald-700 font-medium text-sm hover:bg-emerald-50 transition-colors shadow-sm"
-            >
-              <Sprout className="w-4 h-4" /> New diagnosis
-            </Link>
-            <Link
-              href="/advisor"
-              className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-emerald-700/40 hover:bg-emerald-700/60 backdrop-blur border border-white/20 font-medium text-sm transition-colors"
-            >
-              <MessageCircle className="w-4 h-4" /> Ask AI
-            </Link>
-          </div>
+    <div className="space-y-8 md:space-y-10">
+      {/* Greeting */}
+      <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-5">
+        <div>
+          <p className="text-sm text-slate-500">{dateLabel}</p>
+          <h1 className="mt-1 text-[1.9rem] md:text-4xl font-semibold text-slate-900 leading-tight">
+            {greeting}, {firstName}
+          </h1>
+          <p className={`mt-2 text-base ${openIssues > 0 || totalCritical > 0 ? 'text-red-700 font-medium' : 'text-slate-600'}`}>{statusLine}</p>
         </div>
-      </div>
+        <div className="grid grid-cols-2 md:flex gap-2">
+          <Link href="/diagnose" className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800">
+            <Sprout className="w-4 h-4" /> Diagnose a crop
+          </Link>
+          <Link href="/advisor" className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-semibold hover:bg-slate-100">
+            <MessageCircle className="w-4 h-4" /> Ask the advisor
+          </Link>
+        </div>
+      </header>
 
-      {/* Metric tiles */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-        {tiles.map((t) => {
-          const tints: Record<string, { bg: string; ring: string; fg: string; accent: string }> = {
-            emerald: { bg: 'bg-emerald-50', ring: 'ring-emerald-100', fg: 'text-emerald-700', accent: 'bg-emerald-500' },
-            green:   { bg: 'bg-green-50',   ring: 'ring-green-100',   fg: 'text-green-700',   accent: 'bg-green-500' },
-            red:     { bg: 'bg-rose-50',    ring: 'ring-rose-100',    fg: 'text-rose-700',    accent: 'bg-rose-500' },
-            slate:   { bg: 'bg-slate-50',   ring: 'ring-slate-100',   fg: 'text-slate-600',   accent: 'bg-slate-400' },
-            blue:    { bg: 'bg-sky-50',     ring: 'ring-sky-100',     fg: 'text-sky-700',     accent: 'bg-sky-500' },
-          }
-          const style = tints[t.tint] ?? tints.slate
-          return (
-            <Card key={t.label} className={`relative overflow-hidden ring-1 ${style.ring} hover:shadow-md transition-shadow`}>
-              <div className={`absolute top-0 right-0 w-24 h-24 ${style.bg} rounded-full -translate-y-8 translate-x-8 opacity-60`} />
-              <CardContent className="relative p-4 md:p-5">
-                <div className="flex items-center justify-between mb-3">
-                  <p className="text-[11px] md:text-xs font-semibold text-slate-500 uppercase tracking-wide">{t.label}</p>
-                  <div className={`w-9 h-9 rounded-xl ${style.bg} flex items-center justify-center`}>
-                    <t.icon className={`w-5 h-5 ${style.fg}`} />
-                  </div>
-                </div>
-                <p className="text-2xl md:text-3xl font-bold text-slate-800 leading-tight">{t.value}</p>
-                <p className="text-[11px] text-slate-400 mt-1">{t.sub}</p>
-              </CardContent>
-            </Card>
-          )
-        })}
-      </div>
-
-      {/* Quick actions + Upcoming tasks */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Quick Actions</CardTitle>
-            <CardDescription>Jump straight into the tools you use most</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-4 gap-2.5">
-              {quickLinks.map((q, i) => {
-                const tints = [
-                  'bg-emerald-50 text-emerald-700 hover:bg-emerald-100',
-                  'bg-sky-50 text-sky-700 hover:bg-sky-100',
-                  'bg-amber-50 text-amber-700 hover:bg-amber-100',
-                  'bg-indigo-50 text-indigo-700 hover:bg-indigo-100',
-                  'bg-rose-50 text-rose-700 hover:bg-rose-100',
-                  'bg-orange-50 text-orange-700 hover:bg-orange-100',
-                  'bg-purple-50 text-purple-700 hover:bg-purple-100',
-                  'bg-teal-50 text-teal-700 hover:bg-teal-100',
-                ]
-                const tint = tints[i % tints.length]
-                return (
-                  <Link
-                    key={q.href}
-                    href={q.href}
-                    className="group flex flex-col items-center justify-center p-3 lg:py-5 rounded-xl border border-slate-100 hover:border-slate-200 hover:shadow-sm transition-all"
-                  >
-                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-2 transition-colors ${tint}`}>
-                      <q.icon className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] sm:text-xs font-medium text-slate-700 text-center leading-tight">{q.label}</span>
-                  </Link>
-                )
-              })}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Upcoming tasks */}
-        <Card className="bg-gradient-to-br from-white to-slate-50 border-slate-200">
-          <CardHeader className="pb-3 flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-base flex items-center gap-2">
-                <CalendarClock className="w-4 h-4 text-emerald-600" />
-                Upcoming tasks
-              </CardTitle>
-              <CardDescription>Next 14 days</CardDescription>
-            </div>
-            {tasks.length > 0 && (
-              <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
-                {tasks.length}
-              </span>
-            )}
-          </CardHeader>
-          <CardContent className="pt-0">
-            {tasks.length === 0 ? (
-              <div className="text-center py-6 text-slate-400">
-                <CheckCircle2 className="w-8 h-8 mx-auto mb-2 text-slate-200" />
-                <p className="text-xs">No tasks due soon</p>
-                <p className="text-[10px] text-slate-400 mt-1">Generate tasks from a farm page</p>
-              </div>
-            ) : (
-              <ul className="space-y-1.5">
-                {tasks.slice(0, 5).map((t) => {
-                  const daysLabel = (() => {
-                    if (!t.due_date) return null
-                    const ms = new Date(t.due_date).getTime() - Date.now()
-                    const d = Math.ceil(ms / 86400000)
-                    if (d < 0) return { label: `${Math.abs(d)}d late`, tone: 'text-rose-600 bg-rose-50' }
-                    if (d === 0) return { label: 'today', tone: 'text-amber-600 bg-amber-50' }
-                    if (d === 1) return { label: 'tmrw', tone: 'text-amber-600 bg-amber-50' }
-                    if (d <= 3) return { label: `${d}d`, tone: 'text-emerald-700 bg-emerald-50' }
-                    return { label: `${d}d`, tone: 'text-slate-600 bg-slate-100' }
-                  })()
-                  const prio = (t.priority ?? '').toLowerCase()
-                  const prioDot = prio === 'high' ? 'bg-rose-500' : prio === 'low' ? 'bg-slate-300' : 'bg-amber-400'
-                  return (
-                    <li
-                      key={t.id}
-                      className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-50 transition-colors"
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${prioDot}`} />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-medium text-slate-800 truncate">{t.task_name}</p>
-                        <p className="text-[10px] text-slate-400 truncate">
-                          {t.crop_cycles?.crop_name} · {t.crop_cycles?.farms?.name}
-                        </p>
-                      </div>
-                      {daysLabel && (
-                        <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${daysLabel.tone}`}>
-                          {daysLabel.label}
-                        </span>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* (old quick actions block removed) */}
-
-      {/* Field Health — satellite-monitored farms (full width) */}
-      <Card>
-        <CardHeader className="flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Satellite className="w-4 h-4 text-emerald-600" />
-              Field Health
-            </CardTitle>
-            <CardDescription>
-              {fieldHealth.length === 0
-                ? 'Enable satellite monitoring on any farm to see live NDVI, soil and weather here.'
-                : `${fieldHealth.length} field${fieldHealth.length === 1 ? '' : 's'} monitored · `
-                  + `${totalCritical} critical, ${totalWarning} warning`}
-            </CardDescription>
+      {/* At a glance */}
+      <section aria-label="At a glance" className="grid grid-cols-2 lg:grid-cols-4 rounded-xl border border-slate-200 bg-white overflow-hidden divide-slate-200 [&>*]:border-slate-200 [&>*:nth-child(odd)]:border-r [&>*:nth-child(-n+2)]:border-b lg:[&>*]:border-b-0 lg:[&>*:not(:last-child)]:border-r">
+        {stats.map((s) => (
+          <div key={s.label} className="p-4 md:p-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">{s.label}</p>
+            <p className={`mt-2 font-display text-3xl md:text-4xl font-semibold tabular leading-none ${s.tone}`}>
+              {s.value}<span className="text-base font-sans font-normal text-slate-500">{s.unit}</span>
+            </p>
+            <p className="mt-2 text-sm text-slate-600">{s.note}</p>
           </div>
-          {fieldHealth.length === 0 && (
-            <Link
-              href="/farms"
-              className="text-xs text-emerald-600 hover:text-emerald-700 font-medium flex items-center"
-            >
-              Enable <ArrowRight className="w-3 h-3 ml-1" />
-            </Link>
-          )}
-        </CardHeader>
-        {fieldHealth.length > 0 && (
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-              {fieldHealth.map((f) => {
-                const mostSevere: 'critical' | 'warning' | 'info' =
-                  f.critical > 0 ? 'critical' : f.warning > 0 ? 'warning' : 'info'
-                const tone = alertToneClasses(mostSevere)
-                const ndviDisplay = f.ndvi !== null ? f.ndvi.toFixed(2) : '—'
-                const ndviColorClass =
-                  f.ndvi === null ? 'text-slate-400'
-                    : f.ndvi >= 0.6 ? 'text-emerald-600'
-                    : f.ndvi >= 0.4 ? 'text-lime-600'
-                    : f.ndvi >= 0.2 ? 'text-amber-600'
-                    : 'text-red-600'
-                const scanAgo = (() => {
-                  if (!f.last_scan_at) return 'never'
-                  const mins = Math.floor((Date.now() - new Date(f.last_scan_at).getTime()) / 60000)
-                  if (mins < 1) return 'just now'
-                  if (mins < 60) return `${mins}m ago`
-                  const hrs = Math.floor(mins / 60)
-                  if (hrs < 24) return `${hrs}h ago`
-                  return `${Math.floor(hrs / 24)}d ago`
-                })()
-                return (
-                  <Link
-                    key={f.id}
-                    href={`/farms/${f.id}`}
-                    className="block rounded-lg border border-slate-100 hover:border-emerald-200 hover:bg-emerald-50/40 transition-colors p-3"
-                  >
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-800 truncate">{f.name}</p>
-                        <p className="text-[11px] text-slate-400">
-                          {f.area_ha ? `${f.area_ha.toFixed(2)} ha · ` : ''}scanned {scanAgo}
-                        </p>
-                      </div>
-                      {(f.critical > 0 || f.warning > 0) && (
-                        <span className={`text-[10px] uppercase tracking-wide px-2 py-0.5 rounded ${tone.chip}`}>
-                          {f.critical > 0 ? `${f.critical} critical` : `${f.warning} warn`}
-                        </span>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-3 gap-2 text-xs">
-                      <div>
-                        <div className="text-[10px] uppercase text-slate-400">NDVI</div>
-                        <div className={`font-bold text-base ${ndviColorClass}`}>{ndviDisplay}</div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] uppercase text-slate-400">Soil moist.</div>
-                        <div className="font-bold text-base text-slate-700">
-                          {f.moisture !== null ? `${(f.moisture * 100).toFixed(0)}%` : '—'}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] uppercase text-slate-400">Temp</div>
-                        <div className="font-bold text-base text-slate-700">
-                          {f.tempC !== null ? `${f.tempC.toFixed(1)}°C` : '—'}
-                        </div>
-                      </div>
-                    </div>
-                  </Link>
-                )
-              })}
-            </div>
-          </CardContent>
-        )}
-      </Card>
+        ))}
+      </section>
 
-      {/* placeholder for downstream replacement */}
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Diagnoses */}
-        <Card>
-          <CardHeader className="flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-base">Recent Diagnoses</CardTitle>
-              <CardDescription>Last 5 crop health checks</CardDescription>
-            </div>
-            <Link
-              href="/diagnose/history"
-              className="text-xs text-emerald-600 hover:text-emerald-700 font-medium flex items-center"
-            >
-              View all
-              <ArrowRight className="w-3 h-3 ml-1" />
-            </Link>
-          </CardHeader>
-          <CardContent>
-            {(!diagnoses || diagnoses.length === 0) ? (
-              <div className="text-center py-8 text-slate-400">
-                <Leaf className="w-8 h-8 mx-auto mb-2 text-slate-200" />
-                <p className="text-sm">No diagnoses yet</p>
-                <Link
-                  href="/diagnose"
-                  className="inline-flex mt-3 text-xs text-emerald-600 hover:text-emerald-700 font-medium"
-                >
-                  Run your first diagnosis →
-                </Link>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {diagnoses.map((d) => (
-                  <Link
-                    key={d.id}
-                    href={`/diagnose/${d.id}`}
-                    className="flex items-center justify-between p-3 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      {(() => {
-                        const healthy = /healthy/i.test(d.disease_name ?? '')
-                        const tone = healthy ? 'bg-emerald-50 text-emerald-500'
-                          : d.severity === 'critical' || d.severity === 'high' ? 'bg-red-50 text-red-500'
-                          : 'bg-amber-50 text-amber-500'
-                        return (
-                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${tone}`}>
-                            {healthy ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
-                          </div>
-                        )
-                      })()}
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-slate-800 truncate">
-                          {d.disease_name || 'Unknown condition'}
-                        </p>
-                        <p className="text-xs text-slate-400">
-                          {d.crop_type} · {formatDate(d.created_at)}
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full font-semibold capitalize ${
-                        d.severity === 'critical'
-                          ? 'bg-red-100 text-red-700'
-                          : d.severity === 'high'
-                          ? 'bg-orange-100 text-orange-700'
-                          : d.severity === 'medium'
-                          ? 'bg-amber-100 text-amber-700'
-                          : 'bg-emerald-100 text-emerald-700'
-                      }`}
-                    >
-                      {d.severity || 'n/a'}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Farm overview */}
-        <Card>
-          <CardHeader className="flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-base">Your Farms</CardTitle>
-              <CardDescription>{farmCount ?? 0} registered · {activeCrops} active crops</CardDescription>
-            </div>
-            <Link
-              href="/farms"
-              className="text-xs text-emerald-600 hover:text-emerald-700 font-medium flex items-center"
-            >
-              Manage
-              <ArrowRight className="w-3 h-3 ml-1" />
-            </Link>
-          </CardHeader>
-          <CardContent>
-            {!farmCount || farmCount === 0 ? (
-              <div className="text-center py-8 text-slate-400">
-                <Trees className="w-8 h-8 mx-auto mb-2 text-slate-200" />
-                <p className="text-sm">No farms yet</p>
-                <Link
-                  href="/farms/new"
-                  className="inline-flex mt-3 text-xs text-emerald-600 hover:text-emerald-700 font-medium"
-                >
-                  Add your first farm →
-                </Link>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="p-3 rounded-lg bg-emerald-50">
-                    <p className="text-xs text-emerald-700 font-medium">Farms</p>
-                    <p className="text-2xl font-bold text-emerald-800">{farmCount}</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-green-50">
-                    <p className="text-xs text-green-700 font-medium">Active Crops</p>
-                    <p className="text-2xl font-bold text-green-800">{activeCrops}</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-amber-50">
-                    <p className="text-xs text-amber-700 font-medium">Harvested</p>
-                    <p className="text-2xl font-bold text-amber-800">
-                      {(crops ?? []).filter((c) => c.status === 'harvested').length}
-                    </p>
-                  </div>
-                </div>
-                <Link
-                  href="/farms"
-                  className="block text-center text-sm font-medium text-emerald-600 hover:text-emerald-700 mt-3"
-                >
-                  Open Farm Management →
-                </Link>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Live Radar — full width at bottom for max visibility */}
-      <Card className="border-sky-100">
-        <CardHeader className="pb-2 flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Radar className="w-4 h-4 text-sky-600" />
-              Live Radar
-              {radarTarget && (
-                <span className="text-xs font-normal text-slate-500 truncate">· {radarTarget.name}</span>
-              )}
-            </CardTitle>
-            <CardDescription>
-              {radarTarget
-                ? 'Real-time precipitation with 2h playback, current conditions readout, and severity layers.'
-                : 'Add a farm with GPS coordinates to see the live weather radar here.'}
-            </CardDescription>
-          </div>
-          {radarTarget && (
-            <Link
-              href={`/farms/${radarTarget.id}`}
-              className="text-xs text-emerald-600 hover:text-emerald-700 font-medium flex items-center"
-            >
-              Open farm <ArrowRight className="w-3 h-3 ml-1" />
-            </Link>
-          )}
-        </CardHeader>
-        <CardContent>
-          {radarTarget && typeof radarTarget.lat === 'number' && typeof radarTarget.lng === 'number' ? (
-            <WeatherRadar
-              lat={radarTarget.lat}
-              lng={radarTarget.lng}
-              height={420}
-            />
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 lg:gap-10">
+        {/* Tasks */}
+        <section className="lg:col-span-3">
+          <SectionHead title="Next two weeks" link={{ href: '/farms', label: 'All farms' }} />
+          {tasks.length === 0 ? (
+            <Empty text="No tasks due in the next 14 days." action={{ href: '/farms', label: 'Plan tasks for a crop' }} />
           ) : (
-            <div className="flex flex-col items-center justify-center h-[280px] text-slate-400 text-sm">
-              <Radar className="w-10 h-10 mb-2 text-slate-200" />
-              <p>No farm location yet</p>
-              <Link href="/farms/new" className="mt-3 text-xs text-emerald-600 font-medium hover:text-emerald-700">
-                Add a farm →
-              </Link>
-            </div>
+            <ul className="divide-y divide-slate-200 border-y border-slate-200">
+              {tasks.slice(0, 6).map((t) => {
+                const due = dueLabel(t.due_date)
+                const prio = (t.priority ?? '').toLowerCase()
+                return (
+                  <li key={t.id} className="flex items-start gap-3 py-3">
+                    <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${prio === 'high' ? 'bg-red-600' : prio === 'low' ? 'bg-slate-300' : 'bg-amber-500'}`} aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-medium text-slate-900">{t.task_name}</p>
+                      <p className="text-sm text-slate-500 truncate">
+                        {t.crop_cycles?.crop_name} · {t.crop_cycles?.farms?.name}{prio === 'high' ? ' · high priority' : ''}
+                      </p>
+                    </div>
+                    <span className={`text-sm whitespace-nowrap ${due.tone}`}>{due.text}</span>
+                  </li>
+                )
+              })}
+            </ul>
           )}
-        </CardContent>
-      </Card>
+        </section>
+
+        {/* Field health */}
+        <section className="lg:col-span-2">
+          <SectionHead title="Field health" link={fieldHealth.length ? undefined : { href: '/farms', label: 'Turn on' }} />
+          {fieldHealth.length === 0 ? (
+            <Empty text="Turn on satellite monitoring for a farm to see crop health, soil moisture and temperature here." action={{ href: '/farms', label: 'Choose a farm' }} />
+          ) : (
+            <ul className="space-y-3">
+              {fieldHealth.map((f) => {
+                const sev: 'critical' | 'warning' | 'info' = f.critical > 0 ? 'critical' : f.warning > 0 ? 'warning' : 'info'
+                const tone = alertToneClasses(sev)
+                return (
+                  <li key={f.id}>
+                    <Link href={`/farms/${f.id}`} className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-400">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-900 truncate">{f.name}</p>
+                          <p className="text-sm text-slate-500">{f.area_ha ? `${f.area_ha.toFixed(1)} ha · ` : ''}{scanAgo(f.last_scan_at)}</p>
+                        </div>
+                        {(f.critical > 0 || f.warning > 0) && (
+                          <span className={`text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap ${tone.chip}`}>
+                            {f.critical > 0 ? `${f.critical} critical` : `${f.warning} warning${f.warning > 1 ? 's' : ''}`}
+                          </span>
+                        )}
+                      </div>
+                      <dl className="mt-3 grid grid-cols-3 gap-2">
+                        <Reading label="Crop health" value={f.ndvi !== null ? f.ndvi.toFixed(2) : '—'} hint={f.ndvi === null ? '' : f.ndvi >= 0.6 ? 'dense' : f.ndvi >= 0.4 ? 'moderate' : f.ndvi >= 0.2 ? 'stressed' : 'poor'} />
+                        <Reading label="Soil moisture" value={f.moisture !== null ? `${(f.moisture * 100).toFixed(0)}%` : '—'} />
+                        <Reading label="Air temp" value={f.tempC !== null ? `${f.tempC.toFixed(0)}°C` : '—'} />
+                      </dl>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {/* Recent diagnoses */}
+      <section>
+        <SectionHead title="Recent diagnoses" link={{ href: '/diagnose/history', label: 'View all' }} />
+        {(!diagnoses || diagnoses.length === 0) ? (
+          <Empty text="No diagnoses yet. Photograph a leaf to get your first report." action={{ href: '/diagnose', label: 'Diagnose a crop' }} />
+        ) : (
+          <ul className="rounded-xl border border-slate-200 bg-white divide-y divide-slate-200 overflow-hidden">
+            {diagnoses.map((d) => {
+              const sev = severityLabel(d.severity, d.disease_name)
+              return (
+                <li key={d.id}>
+                  <Link href={`/diagnose/${d.id}`} className="flex items-center gap-4 px-4 py-3.5 hover:bg-slate-50">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-semibold text-slate-900 truncate">{d.disease_name || 'Unknown condition'}</p>
+                      <p className="text-sm text-slate-500 capitalize">{d.crop_type} · {formatDate(d.created_at)}{d.status === 'resolved' ? ' · resolved' : ''}</p>
+                    </div>
+                    <span className={`inline-flex items-center gap-1.5 text-sm font-medium ${sev.tone}`}>
+                      <span className={`w-2 h-2 rounded-full ${sev.dot}`} aria-hidden />{sev.text}
+                    </span>
+                    <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden />
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
+
+      {/* Radar */}
+      <section>
+        <SectionHead
+          title="Rain radar"
+          sub={radarTarget ? radarTarget.name : undefined}
+          link={radarTarget ? { href: `/farms/${radarTarget.id}`, label: 'Open farm' } : undefined}
+        />
+        {radarTarget && typeof radarTarget.lat === 'number' && typeof radarTarget.lng === 'number' ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-2 md:p-3">
+            <WeatherRadar lat={radarTarget.lat} lng={radarTarget.lng} height={360} />
+          </div>
+        ) : (
+          <Empty text="Set a farm’s location to see live rain over your fields." action={{ href: '/farms', label: 'Go to my farms' }} />
+        )}
+      </section>
+    </div>
+  )
+}
+
+function SectionHead({ title, sub, link }: { title: string; sub?: string; link?: { href: string; label: string } }) {
+  return (
+    <div className="mb-3 flex items-baseline justify-between gap-3">
+      <h2 className="text-xl md:text-[1.4rem] font-semibold text-slate-900">
+        {title}
+        {sub && <span className="ml-2 font-sans text-sm font-normal text-slate-500">{sub}</span>}
+      </h2>
+      {link && (
+        <Link href={link.href} className="text-sm font-semibold text-emerald-800 hover:underline underline-offset-4 whitespace-nowrap">
+          {link.label}
+        </Link>
+      )}
+    </div>
+  )
+}
+
+function Empty({ text, action }: { text: string; action?: { href: string; label: string } }) {
+  return (
+    <div className="rounded-xl border border-dashed border-slate-300 px-5 py-6">
+      <p className="text-[15px] text-slate-600">{text}</p>
+      {action && (
+        <Link href={action.href} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-emerald-800 hover:underline underline-offset-4">
+          {action.label} <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      )}
+    </div>
+  )
+}
+
+function Reading({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-slate-500">{label}</dt>
+      <dd className="font-display text-xl font-semibold text-slate-900 tabular leading-tight">{value}</dd>
+      {hint ? <dd className="text-xs text-slate-500">{hint}</dd> : null}
     </div>
   )
 }

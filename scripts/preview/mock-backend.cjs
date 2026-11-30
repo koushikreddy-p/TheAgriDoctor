@@ -61,17 +61,17 @@ const tasks = [
 ].map((t) => ({ ...t, title: t.task_name, crop_cycles: { crop_name: crops.find((c) => c.id === t.crop_cycle_id).crop_name, farm_id: crops.find((c) => c.id === t.crop_cycle_id).farm_id, farms: { user_id: UID, name: farms.find((f) => f.id === crops.find((c) => c.id === t.crop_cycle_id).farm_id).name } } }))
 
 const sessions = [
-  { id: 's1000000-0000-4000-8000-000000000001', user_id: UID, title: 'Rice blast — how soon should I spray?', created_at: iso(-1 * day) },
-  { id: 's2000000-0000-4000-8000-000000000002', user_id: UID, title: 'Best fertiliser schedule for Teja chilli', created_at: iso(-4 * day) },
+  { id: 'e1000000-0000-4000-8000-000000000001', user_id: UID, title: 'Rice blast — how soon should I spray?', created_at: iso(-1 * day) },
+  { id: 'e2000000-0000-4000-8000-000000000002', user_id: UID, title: 'Best fertiliser schedule for Teja chilli', created_at: iso(-4 * day) },
 ]
 const messages = [
   { id: 'm1', session_id: sessions[0].id, role: 'user', content: 'My rice leaves have grey spots with brown edges. How soon should I spray?', created_at: iso(-1 * day), model: null },
   { id: 'm2', session_id: sessions[0].id, role: 'assistant', model: 'nvidia/nemotron-3-super-120b-a12b:free', created_at: iso(-1 * day + 8000), content: "Ravi garu, those symptoms match **Rice Blast**, which your diagnosis on Green Valley Farm also detected.\n\n⚠️ **Act within 48 hours** — your crop is at the vegetative stage, when blast spreads fastest.\n\n**Spray plan**\n- **Tricyclazole 75% WP** — 0.6 g per litre, ~200 L water per acre\n- Spray in the evening; repeat after 10–12 days\n- Skip spraying if rain is expected within 6 hours\n\n**Also**\n- Hold back extra urea until the disease is controlled\n- Keep 2–3 cm standing water" },
 ]
 const posts = [
-  { id: 'p1000000-0000-4000-8000-000000000001', user_id: 'other-user', author_name: 'Lakshmi Reddy', title: 'Yellowing leaves on paddy after transplanting', body: 'Leaves turning yellow from tips about 20 days after transplanting. Soil is clay loam, canal water. Is this nitrogen or zinc deficiency?', crop_tag: 'Rice', tags: ['Rice', 'Nutrients'], image_urls: [], upvotes: 12, created_at: iso(-3 * 3600000) },
-  { id: 'p2000000-0000-4000-8000-000000000002', user_id: UID, author_name: 'Ravi Kumar', title: 'Thrips on chilli during flowering — organic options?', body: 'Seeing leaf curl and silvery patches. Want to avoid heavy chemicals before harvest.', crop_tag: 'Chilli', tags: ['Chilli', 'Pests'], image_urls: [], upvotes: 7, created_at: iso(-1 * day) },
-  { id: 'p3000000-0000-4000-8000-000000000003', user_id: 'other-user-2', author_name: 'Suresh Naik', title: 'Mandi price for cotton this week in Warangal?', body: 'Anyone sold cotton this week? What rate did you get per quintal?', crop_tag: 'Cotton', tags: ['Cotton', 'Market'], image_urls: [], upvotes: 3, created_at: iso(-2 * day) },
+  { id: 'b1000000-0000-4000-8000-000000000001', user_id: 'other-user', author_name: 'Lakshmi Reddy', title: 'Yellowing leaves on paddy after transplanting', body: 'Leaves turning yellow from tips about 20 days after transplanting. Soil is clay loam, canal water. Is this nitrogen or zinc deficiency?', crop_tag: 'Rice', tags: ['Rice', 'Nutrients'], image_urls: [], upvotes: 12, created_at: iso(-3 * 3600000) },
+  { id: 'b2000000-0000-4000-8000-000000000002', user_id: UID, author_name: 'Ravi Kumar', title: 'Thrips on chilli during flowering — organic options?', body: 'Seeing leaf curl and silvery patches. Want to avoid heavy chemicals before harvest.', crop_tag: 'Chilli', tags: ['Chilli', 'Pests'], image_urls: [], upvotes: 7, created_at: iso(-1 * day) },
+  { id: 'b3000000-0000-4000-8000-000000000003', user_id: 'other-user-2', author_name: 'Suresh Naik', title: 'Mandi price for cotton this week in Warangal?', body: 'Anyone sold cotton this week? What rate did you get per quintal?', crop_tag: 'Cotton', tags: ['Cotton', 'Market'], image_urls: [], upvotes: 3, created_at: iso(-2 * day) },
 ]
 const replies = [
   { id: 'r1', post_id: posts[0].id, user_id: null, is_ai: true, author_name: 'AgriDoctor AI', upvotes: 4, created_at: iso(-3 * 3600000 + 30000), content: '- Yellowing from the **tips of older leaves** usually points to **nitrogen** deficiency.\n- **Zinc** deficiency shows as rusty-brown spots on younger leaves, common in clay soils.\n- Next steps: apply 20 kg urea/acre; if spots appear, spray **ZnSO₄ 0.5%**.\n- Recheck in 7 days.' },

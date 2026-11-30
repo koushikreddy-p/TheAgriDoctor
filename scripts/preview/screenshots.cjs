@@ -8,7 +8,7 @@ const cookie = { name: 'sb-localhost-auth-token', value: 'base64-' + Buffer.from
 const pages = [
   ['dashboard', '/'], ['diagnose', '/diagnose'], ['diagnose-result', '/diagnose/d1000000-0000-4000-8000-000000000001'], ['diagnose-history', '/diagnose/history'],
   ['heatmap', '/diagnose/heatmap'], ['advisor', '/advisor'], ['farms', '/farms'], ['farm-detail', '/farms/f1000000-0000-4000-8000-000000000001'],
-  ['weather', '/weather'], ['market', '/market'], ['community', '/community'], ['community-post', '/community/p1000000-0000-4000-8000-000000000001'],
+  ['weather', '/weather'], ['market', '/market'], ['community', '/community'], ['community-post', '/community/b1000000-0000-4000-8000-000000000001'],
   ['alerts', '/alerts'], ['alert-settings', '/settings/alerts'], ['profile', '/profile'], ['ai-status', '/ai-status'],
 ]
 ;(async () => {
